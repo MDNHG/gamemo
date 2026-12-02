@@ -398,12 +398,12 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 925
-        y: 89
+        y: 92
         width: 411
-        height: 230
+        height: 227
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
+      border: {x: 74, y: 53, z: 66, w: 79}
       customData: 
       outline: []
       physicsShape: []
@@ -446,7 +446,7 @@ TextureImporter:
         width: 51
         height: 56
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -455,6 +455,94 @@ TextureImporter:
       bones: []
       spriteID: 95fe3adec7986434a83913e658087611
       internalID: 1279505510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Colorful Chibi Mining Game UI Asset Sheet_14
+      rect:
+        serializedVersion: 2
+        x: 1000
+        y: 729
+        width: 160
+        height: 137
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 60db158cb70a8de40a8f4421c66abf9c
+      internalID: 1401504433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Colorful Chibi Mining Game UI Asset Sheet_15
+      rect:
+        serializedVersion: 2
+        x: 1161
+        y: 730
+        width: 164
+        height: 136
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 81a656f5b4c095644a614354c37ed061
+      internalID: -2026535701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Colorful Chibi Mining Game UI Asset Sheet_16
+      rect:
+        serializedVersion: 2
+        x: 999
+        y: 599
+        width: 163
+        height: 130
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b43630f7f6869c940bd4e1912f1f6446
+      internalID: -638498782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Colorful Chibi Mining Game UI Asset Sheet_17
+      rect:
+        serializedVersion: 2
+        x: 1162
+        y: 600
+        width: 163
+        height: 130
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 32aecdb47aa4bb6458a124654bdb9459
+      internalID: 378817429
       vertices: []
       indices: 
       edges: []
@@ -481,6 +569,10 @@ TextureImporter:
       Colorful Chibi Mining Game UI Asset Sheet_11: 661297984
       Colorful Chibi Mining Game UI Asset Sheet_12: -683239810
       Colorful Chibi Mining Game UI Asset Sheet_13: 1279505510
+      Colorful Chibi Mining Game UI Asset Sheet_14: 1401504433
+      Colorful Chibi Mining Game UI Asset Sheet_15: -2026535701
+      Colorful Chibi Mining Game UI Asset Sheet_16: -638498782
+      Colorful Chibi Mining Game UI Asset Sheet_17: 378817429
       Colorful Chibi Mining Game UI Asset Sheet_2: 1302714872
       Colorful Chibi Mining Game UI Asset Sheet_3: 516947878
       Colorful Chibi Mining Game UI Asset Sheet_4: -108845200

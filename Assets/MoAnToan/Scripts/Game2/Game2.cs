@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,46 +12,53 @@ namespace MoAnToan
     /// </summary>
     public class Game2
     {
+        class ActiveEvent2
+        {
+            public int camIdx;
+            public Incident2 incident;
+            public float timeRemaining;
+            public bool? pendingChoiceNormal;
+        }
+
         int curIncidentIdx = 0;
         int hearts = 3;
         int stars = 0;
+        readonly List<ActiveEvent2> activeEvents = new List<ActiveEvent2>();
         Game2View view;
 
         public void Start(int incidentIdx = 0)
         {
             curIncidentIdx = Mathf.Clamp(incidentIdx, 0, Data2.Incidents.Count - 1);
             hearts = 3;
+            activeEvents.Clear();
 
             // Xóa màn hình cũ
-            var root = App.I.NewScreen();
+            App.I.NewScreen();
 
-            // Load và tạo Canvas.prefab
-            var prefab = Resources.Load<GameObject>("Game2/Canvas");
-#if UNITY_EDITOR
+            // Chỉ load và khởi tạo trực tiếp từ Prefab Game2_DispatcherView
+            var prefab = Resources.Load<GameObject>("Game2/Game2_DispatcherView");
             if (prefab == null)
             {
-                prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/MoAnToan/Scripts/Game2/Canvas.prefab");
+                Debug.LogError("[Game2] Không tìm thấy Prefab tại Resources/Game2/Game2_DispatcherView!");
+                return;
             }
-#endif
-            if (prefab != null)
+
+            var oldCanvas = GameObject.Find("Game2Canvas");
+            if (oldCanvas != null) UnityEngine.Object.Destroy(oldCanvas);
+
+            var go = UnityEngine.Object.Instantiate(prefab);
+            go.name = "Game2Canvas";
+            view = go.GetComponent<Game2View>();
+            if (view == null)
             {
-                // Kiểm tra nếu đã có Game2Canvas cũ thì xóa
-                var oldCanvas = GameObject.Find("Game2Canvas");
-                if (oldCanvas != null) UnityEngine.Object.Destroy(oldCanvas);
-
-                var go = UnityEngine.Object.Instantiate(prefab);
-                go.name = "Game2Canvas";
-                view = go.GetComponent<Game2View>();
-                if (view != null)
-                {
-                    SetupView();
-                    LoadIncident(curIncidentIdx);
-                    return;
-                }
+                Debug.LogError("[Game2] Prefab Game2_DispatcherView thiếu component Game2View!");
+                return;
             }
 
-            // Fallback nếu không có prefab
-            DispatcherGame.Open();
+            SetupView();
+            LoadIncident(curIncidentIdx);
+            view.ClearReportBoard();
+            view.StartShiftTimer(180f);
         }
 
         void SetupView()
@@ -100,6 +108,117 @@ namespace MoAnToan
                     }
                 }
             }
+
+            view.OnLevelTimeUp = () =>
+            {
+                view.ShowVictoryModal(() =>
+                {
+                    var c = GameObject.Find("Game2Canvas");
+                    if (c != null) UnityEngine.Object.Destroy(c);
+                    App.I.ShowMenu();
+                });
+            };
+
+            view.OnTriggerRandomEvent = TriggerRandomEventWave;
+            view.OnShiftTick = TickActiveEvents;
+        }
+
+        void TriggerRandomEventWave()
+        {
+            if (Data2.Incidents.Count == 0)
+            {
+                view.SetHasActiveEvents(false);
+                return;
+            }
+
+            int count = UnityEngine.Random.Range(2, 4); // 2 - 3 sự kiện cùng lúc
+            var availableCams = new List<int> { 1, 2, 3, 4 };
+
+            for (int i = 0; i < count && availableCams.Count > 0; i++)
+            {
+                int pickIdx = UnityEngine.Random.Range(0, availableCams.Count);
+                int camIdx = availableCams[pickIdx];
+                availableCams.RemoveAt(pickIdx);
+
+                var inc = Data2.Incidents[UnityEngine.Random.Range(0, Data2.Incidents.Count)];
+                var ev = new ActiveEvent2
+                {
+                    camIdx = camIdx,
+                    incident = inc,
+                    timeRemaining = UnityEngine.Random.Range(5f, 10f),
+                    pendingChoiceNormal = null
+                };
+                activeEvents.Add(ev);
+                view.SetCameraAlert(camIdx, true);
+            }
+
+            view.SetHasActiveEvents(activeEvents.Count > 0);
+        }
+
+        void TickActiveEvents(float dt)
+        {
+            for (int i = activeEvents.Count - 1; i >= 0; i--)
+            {
+                var ev = activeEvents[i];
+                ev.timeRemaining -= dt;
+                if (ev.timeRemaining <= 0f)
+                {
+                    activeEvents.RemoveAt(i);
+                    HandleEventTimeout(ev);
+                    if (hearts <= 0) return;
+                }
+            }
+
+            if (activeEvents.Count == 0)
+            {
+                view.SetHasActiveEvents(false);
+            }
+        }
+
+        void HandleEventTimeout(ActiveEvent2 ev)
+        {
+            view.SetCameraAlert(ev.camIdx, false);
+            var inc = ev.incident;
+            if (inc == null) return;
+
+            bool isCorrect = ev.pendingChoiceNormal.HasValue
+                ? ((ev.pendingChoiceNormal.Value && !inc.requireStop) || (!ev.pendingChoiceNormal.Value && inc.requireStop))
+                : !inc.requireStop;
+
+            if (isCorrect)
+            {
+                stars += 25;
+                Sfx.Play("ok");
+            }
+            else
+            {
+                Sfx.Play("bad");
+                bool stoppedNormalWork = !inc.requireStop && ev.pendingChoiceNormal.HasValue && !ev.pendingChoiceNormal.Value;
+                if (stoppedNormalWork)
+                {
+                    view.AddShiftTime(15f);
+                    view.LogWrongReport(ev.camIdx, inc, "Dừng nhầm công việc bình thường (+15s)");
+                }
+                else
+                {
+                    view.LogWrongReport(ev.camIdx, inc, "Không dừng kịp sự cố nguy hiểm (-1 Tim)");
+                    hearts--;
+                    view.SetHearts(hearts);
+                    if (hearts <= 0)
+                    {
+                        activeEvents.Clear();
+                        view.SetHasActiveEvents(false);
+                        view.StopShiftTimer();
+                        view.ShowGameOverModal("Bạn đã hết tim do xử lý sai tình huống an toàn!", () => Start(0));
+                    }
+                }
+            }
+        }
+
+        void OnEventDecision(ActiveEvent2 ev, bool chooseNormal)
+        {
+            if (ev != null) ev.pendingChoiceNormal = chooseNormal;
+            view.SetTimersPaused(false);
         }
 
         void LoadIncident(int idx)
@@ -153,6 +272,19 @@ namespace MoAnToan
         void OnClickCamera(int camIdx)
         {
             Sfx.Play("tap");
+            var activeEv = activeEvents.Find(e => e.camIdx == camIdx);
+            if (activeEv != null && activeEv.incident != null)
+            {
+                view.SetTimersPaused(true);
+                view.ShowEventPlaceholderModal(
+                    camIdx,
+                    activeEv.incident,
+                    () => OnEventDecision(activeEv, true),
+                    () => OnEventDecision(activeEv, false)
+                );
+                return;
+            }
+
             var inc = Data2.Incidents[curIncidentIdx];
             string detail = "Bình thường";
             switch (camIdx)
@@ -163,15 +295,7 @@ namespace MoAnToan
                 case 4: detail = inc.cam04Status; break;
             }
 
-            UIK.Modal((m, close) =>
-            {
-                UIK.Txt(m, $"📸 Camera 0{camIdx} — Giám sát hiện trường", 16, UIK.Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
-                var ic = MATArt.Img(m, MATArt.CCTV($"CCTV_Cam0{camIdx}"));
-                UIK.LE(ic.gameObject, 280, 200, -1, 280, 200);
-                var t = UIK.Txt(m, $"<b>Trạng thái:</b> {detail}", 13, UIK.Hex("#93c5fd"), FontStyle.Normal, TextAnchor.MiddleLeft);
-                t.lineSpacing = 1.15f;
-                UIK.Btn(m, "Đóng", UIK.Hex("#2563eb"), UIK.Ink, 14, () => close(), 42);
-            });
+            view.ShowCameraModal(camIdx, detail);
         }
     }
 }
